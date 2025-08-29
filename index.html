@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Smile Dental Clinic</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 600px;
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 4px 8px rgba(0,0,0,0.2);
+    }
+    h1 {
+      text-align: center;
+      color: #27ae60;
+      margin-bottom: 10px;
+    }
+    h2 {
+      text-align: center;
+      color: #2c3e50;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #3498db;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2980b9;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+    #loginSection, #adminSection, #formSection, #recordsSection {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Smile Dental Clinic</h1>
+
+    <!-- Login Section -->
+    <div id="loginSection">
+      <h2>Login</h2>
+      <input type="text" id="loginId" placeholder="Enter Username">
+      <input type="password" id="loginPass" placeholder="Enter Password">
+      <button onclick="login()">Login</button>
+      <p id="loginError" style="color:red; text-align:center;"></p>
+    </div>
+
+    <!-- Admin Section -->
+    <div id="adminSection">
+      <h2>Admin Panel</h2>
+      <input type="text" id="regId" placeholder="Receptionist ID">
+      <input type="password" id="regPass" placeholder="Receptionist Password">
+      <button onclick="register()">Create Receptionist</button>
+      <button onclick="logout()" style="background:#e74c3c;">Logout</button>
+      <p id="registerError" style="color:red; text-align:center;"></p>
+    </div>
+
+    <!-- Receptionist Form Section -->
+    <div id="formSection">
+      <h2>Patient Entry</h2>
+      <input type="text" id="name" placeholder="Patient Name" required>
+      <input type="number" id="age" placeholder="Age" required>
+      <input type="text" id="phone" placeholder="Phone Number" required>
+      <input type="text" id="problem" placeholder="Dental Problem" required>
+      <input type="date" id="date" required>
+      <button onclick="addRecord()">Add Patient</button>
+      <button onclick="logout()" style="background:#e74c3c;">Logout</button>
+    </div>
+
+    <!-- Receptionist Records Section -->
+    <div id="recordsSection">
+      <h2>Patient Records</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Phone</th>
+            <th>Problem</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="recordTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentUser = null;
+
+    function login() {
+      let id = document.getElementById("loginId").value;
+      let pass = document.getElementById("loginPass").value;
+
+      // Admin check
+      if (id === "Admin" && pass === "Admin@123") {
+        currentUser = { id: "Admin" };
+        document.getElementById("loginSection").style.display = "none";
+        document.getElementById("adminSection").style.display = "block";
+        return;
+      }
+
+      // Receptionist check
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      let user = users.find(u => u.id === id && u.pass === pass);
+
+      if (!user) {
+        document.getElementById("loginError").innerText = "Invalid Username or Password!";
+        return;
+      }
+
+      currentUser = user;
+      document.getElementById("loginSection").style.display = "none";
+      document.getElementById("formSection").style.display = "block";
+      document.getElementById("recordsSection").style.display = "block";
+      loadRecords();
+    }
+
+    function register() {
+      let id = document.getElementById("regId").value;
+      let pass = document.getElementById("regPass").value;
+
+      if (!id || !pass) {
+        document.getElementById("registerError").innerText = "Fill all fields!";
+        return;
+      }
+
+      let users = JSON.parse(localStorage.getItem("users")) || [];
+      if (users.find(u => u.id === id)) {
+        document.getElementById("registerError").innerText = "ID already exists!";
+        return;
+      }
+
+      users.push({ id, pass });
+      localStorage.setItem("users", JSON.stringify(users));
+
+      alert("Receptionist registered successfully!");
+      document.getElementById("regId").value = "";
+      document.getElementById("regPass").value = "";
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById("adminSection").style.display = "none";
+      document.getElementById("formSection").style.display = "none";
+      document.getElementById("recordsSection").style.display = "none";
+      document.getElementById("loginSection").style.display = "block";
+      document.getElementById("loginId").value = "";
+      document.getElementById("loginPass").value = "";
+    }
+
+    function addRecord() {
+      let name = document.getElementById("name").value;
+      let age = document.getElementById("age").value;
+      let phone = document.getElementById("phone").value;
+      let problem = document.getElementById("problem").value;
+      let date = document.getElementById("date").value;
+
+      if (!name || !age || !phone || !problem || !date) {
+        alert("Please fill all fields!");
+        return;
+      }
+
+      let record = { name, age, phone, problem, date, user: currentUser.id };
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      records.push(record);
+      localStorage.setItem("patients", JSON.stringify(records));
+
+      loadRecords();
+
+      document.getElementById("name").value = "";
+      document.getElementById("age").value = "";
+      document.getElementById("phone").value = "";
+      document.getElementById("problem").value = "";
+      document.getElementById("date").value = "";
+    }
+
+    function loadRecords() {
+      let records = JSON.parse(localStorage.getItem("patients")) || [];
+      let table = document.getElementById("recordTable");
+      table.innerHTML = "";
+      records
+        .filter(r => r.user === currentUser.id)
+        .forEach(r => {
+          let row = `<tr>
+            <td>${r.name}</td>
+            <td>${r.age}</td>
+            <td>${r.phone}</td>
+            <td>${r.problem}</td>
+            <td>${r.date}</td>
+          </tr>`;
+          table.innerHTML += row;
+        });
+    }
+
+    // Show login section by default
+    document.getElementById("loginSection").style.display = "block";
+  </script>
+</body>
+</html>
